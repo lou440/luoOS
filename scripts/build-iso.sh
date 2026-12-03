@@ -10,15 +10,24 @@ case "$ARCH" in
   *) echo "ARCH must be x86_64 or aarch64" >&2; exit 2 ;;
 esac
 
-LIMINE_REF="${LIMINE_REF:-v12.x-binary}"
+# Pin the upstream bootloader to an immutable release tag.
+LIMINE_VERSION="${LIMINE_VERSION:-v12.11.3}"
 LIMINE_DIR="$ROOT/build/limine"
 
 if [[ ! -d "$LIMINE_DIR/.git" ]]; then
   mkdir -p "$ROOT/build"
-  git clone --depth=1 --branch "$LIMINE_REF" https://github.com/Limine-Bootloader/Limine.git "$LIMINE_DIR"
+  git clone --depth=1 --branch "$LIMINE_VERSION" https://github.com/Limine-Bootloader/Limine.git "$LIMINE_DIR"
 fi
 
-make -C "$LIMINE_DIR"
+# Build official BIOS, x86_64 UEFI and AArch64 UEFI ports plus their CD images.
+if [[ ! -x "$LIMINE_DIR/limine" || ! -f "$LIMINE_DIR/limine-uefi-cd.bin" ]]; then
+  cd "$LIMINE_DIR"
+  ./bootstrap
+  ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-aarch64 --enable-uefi-cd
+  make -j2
+  cd "$ROOT"
+fi
+
 make ARCH="$ARCH" kernel
 
 ISO_ROOT="$ROOT/build/iso-root-$ARCH"
