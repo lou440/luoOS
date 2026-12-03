@@ -11,7 +11,7 @@ __attribute__((used, section(".limine_requests_start")))
 static volatile uint64_t limine_requests_start[] = LIMINE_REQUESTS_START_MARKER;
 
 __attribute__((used, section(".limine_requests")))
-volatile uint64_t limine_base_revision[3] = LIMINE_BASE_REVISION(3);
+volatile uint64_t limine_base_revision[3] = LIMINE_BASE_REVISION(0);
 
 __attribute__((used, section(".limine_requests")))
 volatile struct limine_firmware_type_request firmware_type_request = {
@@ -49,7 +49,7 @@ int limine_protocol_ready(void) {
 }
 
 void limine_print_boot_info(void) {
-    console_write("Boot protocol : Limine (base revision 3)\r\n");
+    console_write("Boot protocol : Limine (base revision 0; legacy identity map)\r\n");
 
     if (!limine_protocol_ready()) {
         console_write("ERROR: Limine base revision was not accepted\r\n");
