@@ -1,31 +1,63 @@
-# Build notes
+# luoOS build and boot tests
 
-## Host packages (Ubuntu)
+## Host dependencies (Ubuntu)
 
 ```sh
 sudo apt update
-sudo apt install clang lld llvm make qemu-system-x86 qemu-system-arm   xorriso mtools git
+sudo apt install clang lld make git xorriso qemu-system-x86 qemu-system-arm ovmf qemu-efi-aarch64
 ```
 
-## Build kernel ELF files
+The build fetches the official Limine binary branch `v12.x-binary` into `build/limine`.
+Set `LIMINE_REF` to a reviewed Limine binary tag/branch if you want to pin a different release.
+
+## Build kernels
 
 ```sh
-make ARCH=x86_64
-make ARCH=aarch64
+make ARCH=x86_64 kernel
+make ARCH=aarch64 kernel
 ```
 
-The outputs are `build/x86_64/kernel.elf` and `build/aarch64/kernel.elf`.
-This is only a compiler/linker milestone, not proof of a bootable image.
+Outputs:
+- `build/x86_64/kernel.elf`
+- `build/aarch64/kernel.elf`
 
-## Firmware test plan
+The kernel embeds the official Limine protocol header from
+`Limine-Bootloader/limine-protocol/include/limine.h`. The vendored header is
+0BSD-licensed; its upstream Git blob at import was
+`7fc9df9f358cf98f5f5a97e7c6daa5a9054df015`.
 
-- x86_64 SeaBIOS: QEMU PC machine with SeaBIOS firmware.
-- x86_64 UEFI: QEMU with OVMF firmware.
-- AArch64 UEFI: QEMU `virt` machine with AArch64 EDK2/AAVMF firmware.
+## Build ISO images
 
-Before these tests can pass, integrate the official, pinned Limine protocol
-headers and request structures, and create architecture-specific ISO images.
-The current entry stubs are bring-up scaffolding and must not be advertised as
-a finished Limine-compatible boot path.
+```sh
+make ARCH=x86_64 iso
+make ARCH=aarch64 iso
+```
 
-Never test an experimental installer on a disk containing personal data.
+Outputs:
+- `build/luoos-x86_64.iso` — hybrid SeaBIOS + x86_64 UEFI image
+- `build/luoos-aarch64.iso` — AArch64 UEFI image
+
+## Run QEMU manually
+
+SeaBIOS:
+```sh
+qemu-system-x86_64 -machine q35 -m 512M -cdrom build/luoos-x86_64.iso -boot d -serial stdio
+```
+
+x86_64 UEFI (use the OVMF firmware installed by your distribution):
+```sh
+qemu-system-x86_64 -machine q35 -m 512M -drive if=pflash,format=raw,readonly=on,file=/path/to/OVMF_CODE.fd -cdrom build/luoos-x86_64.iso -serial stdio
+```
+
+AArch64 UEFI:
+```sh
+qemu-system-aarch64 -machine virt -cpu cortex-a72 -m 1G -bios /path/to/AAVMF_CODE.fd -cdrom build/luoos-aarch64.iso -serial stdio
+```
+
+## Automated validation
+
+GitHub Actions workflow `.github/workflows/boot-tests.yml` builds the two ISO images
+and checks the serial output from all three firmware paths. A successful ISO build
+alone is not a successful boot test; inspect the workflow results and uploaded logs.
+
+Never write experimental images to a physical disk containing personal data.
