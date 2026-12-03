@@ -1,44 +1,41 @@
 # luoOS 1.0
 
-**An independent operating-system kernel project** targeting x86_64 and AArch64.
+**An independent freestanding operating-system kernel project** targeting x86_64 and AArch64.
 
-## Stage 1 — kernel bring-up
+## Boot targets
 
-This repository starts the real freestanding kernel foundation. It is not a Linux
-distribution or a browser-based desktop mockup.
+| Architecture | Firmware | Bootloader |
+|---|---|---|
+| x86_64 | SeaBIOS (Legacy BIOS) | Limine |
+| x86_64 | UEFI | Limine |
+| AArch64 | UEFI | Limine |
 
-### Target boot paths
+SeaBIOS is an x86 PC firmware. ARM64 uses UEFI rather than SeaBIOS.
 
-| Architecture | Firmware / VM boot path |
-|---|---|
-| x86_64 | SeaBIOS (legacy BIOS) and UEFI |
-| AArch64 | UEFI |
- 
-Limine is the planned boot protocol/bootloader. SeaBIOS is an x86 PC firmware;
-ARM64 systems use their platform's UEFI firmware rather than SeaBIOS.
+## Current implementation
 
-## Current status
+- [x] Freestanding C kernel and architecture entry stubs
+- [x] Official Limine protocol header vendored from Limine-Bootloader/limine-protocol
+- [x] Limine base revision 3 and request delimiters
+- [x] Firmware type, memory map, framebuffer, and bootloader-info requests
+- [x] Architecture-specific ELF linker scripts
+- [x] ISO build script for x86_64 hybrid BIOS/UEFI and AArch64 UEFI
+- [x] GitHub Actions QEMU boot-test workflow for all three firmware paths
+- [ ] Confirm successful build and boot in CI before declaring the images bootable
 
-- [x] Repository and dual-architecture source layout
-- [x] Freestanding C kernel entry and architecture assembly stubs
-- [x] Architecture-specific linker scripts
-- [x] Serial/UART diagnostic output
-- [ ] Integrate pinned official Limine headers and request structures
-- [ ] Validate x86_64 SeaBIOS and UEFI boots in QEMU
-- [ ] Validate AArch64 UEFI boot in QEMU
-- [ ] Produce and test architecture-specific ISO images
+## Build
 
-**No bootable ISO is claimed yet.** The kernel must be connected to the exact
-Limine protocol revision and tested in QEMU before a release is called bootable.
+See [docs/BUILD.md](docs/BUILD.md).
 
-## Build environment
+```sh
+make ARCH=x86_64 iso
+make ARCH=aarch64 iso
+```
 
-Use a Linux build host (Ubuntu recommended) with Clang/LLD and QEMU. See
-[docs/BUILD.md](docs/BUILD.md). The first milestone is a reproducible kernel ELF
-for each target; ISO packaging follows after protocol integration.
+Generated images are placed in `build/`.
+
+**Status note:** source integration and automated test infrastructure are committed independently from test results. Do not treat an ISO as bootable until the QEMU workflow passes and its serial logs show the luoOS kernel handoff.
 
 ## Safety
 
-Do not write experimental images to a real disk. Test in QEMU first. USB and
-hard-disk installation will be implemented later with explicit disk selection,
-confirmation, and recovery safeguards.
+Experimental images must be tested in QEMU first. USB and hard-disk installation will be implemented later with explicit disk selection, confirmation, and recovery safeguards.
