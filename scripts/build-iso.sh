@@ -13,6 +13,7 @@ esac
 # Pin the upstream bootloader to an immutable release tag.
 LIMINE_VERSION="${LIMINE_VERSION:-v12.11.3}"
 LIMINE_DIR="$ROOT/build/limine"
+LIMINE_BIN="$LIMINE_DIR/bin"
 
 if [[ ! -d "$LIMINE_DIR/.git" ]]; then
   mkdir -p "$ROOT/build"
@@ -20,7 +21,7 @@ if [[ ! -d "$LIMINE_DIR/.git" ]]; then
 fi
 
 # Build official BIOS, x86_64 UEFI and AArch64 UEFI ports plus their CD images.
-if [[ ! -x "$LIMINE_DIR/limine" || ! -f "$LIMINE_DIR/limine-uefi-cd.bin" ]]; then
+if [[ ! -x "$LIMINE_BIN/limine" || ! -f "$LIMINE_BIN/limine-uefi-cd.bin" ]]; then
   cd "$LIMINE_DIR"
   ./bootstrap
   # Ubuntu ships LLVM's cross-binutils under versioned names (for example
@@ -45,18 +46,18 @@ rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 cp "build/$ARCH/kernel.elf" "$ISO_ROOT/boot/luoos.elf"
 cp boot/limine/limine.conf "$ISO_ROOT/boot/limine/limine.conf"
-cp "$LIMINE_DIR/limine-uefi-cd.bin" "$ISO_ROOT/boot/limine/"
+cp "$LIMINE_BIN/limine-uefi-cd.bin" "$ISO_ROOT/boot/limine/"
 
 if [[ "$ARCH" == "x86_64" ]]; then
-  cp "$LIMINE_DIR/limine-bios.sys" "$LIMINE_DIR/limine-bios-cd.bin" "$ISO_ROOT/boot/limine/"
-  cp "$LIMINE_DIR/BOOTX64.EFI" "$ISO_ROOT/EFI/BOOT/BOOTX64.EFI"
+  cp "$LIMINE_BIN/limine-bios.sys" "$LIMINE_BIN/limine-bios-cd.bin" "$ISO_ROOT/boot/limine/"
+  cp "$LIMINE_BIN/BOOTX64.EFI" "$ISO_ROOT/EFI/BOOT/BOOTX64.EFI"
   xorriso -as mkisofs -R -r -J \
     -b boot/limine/limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
     --efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part --efi-boot-image --protective-msdos-label \
     "$ISO_ROOT" -o "$ISO"
-  "$LIMINE_DIR/limine" bios-install "$ISO"
+  "$LIMINE_BIN/limine" bios-install "$ISO"
 else
-  cp "$LIMINE_DIR/BOOTAA64.EFI" "$ISO_ROOT/EFI/BOOT/BOOTAA64.EFI"
+  cp "$LIMINE_BIN/BOOTAA64.EFI" "$ISO_ROOT/EFI/BOOT/BOOTAA64.EFI"
   xorriso -as mkisofs -R -r -J \
     --efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part --efi-boot-image --protective-msdos-label \
     "$ISO_ROOT" -o "$ISO"
