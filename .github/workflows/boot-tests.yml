@@ -17,7 +17,7 @@ jobs:
       - name: Install build and emulator tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld make git xorriso qemu-system-x86 ovmf autoconf automake nasm mtools patch
+          sudo apt-get install -y build-essential clang lld make git xorriso qemu-system-x86 ovmf autoconf automake autopoint libtool nasm mtools patch
       - name: Build x86_64 ISO
         run: make ARCH=x86_64 iso
       - name: Test SeaBIOS boot
@@ -58,7 +58,7 @@ jobs:
       - name: Install build and emulator tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld make git xorriso qemu-system-arm qemu-efi-aarch64 autoconf automake nasm mtools patch
+          sudo apt-get install -y build-essential clang lld make git xorriso qemu-system-arm qemu-efi-aarch64 autoconf automake autopoint libtool nasm mtools patch
       - name: Build AArch64 UEFI ISO
         run: make ARCH=aarch64 iso
       - name: Test AArch64 UEFI boot
