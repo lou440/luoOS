@@ -28,6 +28,7 @@ jobs:
           rc=$?
           set -e
           grep -q "luoOS 1.0" build/seabios.log
+          grep -q "luoOS boot handoff: SUCCESS" build/seabios.log
           grep -q "Firmware      : SeaBIOS / legacy BIOS" build/seabios.log
           echo "SeaBIOS boot passed (QEMU exit: $rc)"
       - name: Test x86_64 UEFI boot
@@ -43,6 +44,7 @@ jobs:
           rc=$?
           set -e
           grep -q "luoOS 1.0" build/uefi-x86_64.log
+          grep -q "luoOS boot handoff: SUCCESS" build/uefi-x86_64.log
           grep -q "Firmware      : UEFI 64-bit" build/uefi-x86_64.log
           echo "x86_64 UEFI boot passed (QEMU exit: $rc)"
       - uses: actions/upload-artifact@v4
@@ -72,6 +74,8 @@ jobs:
           rc=$?
           set -e
           grep -q "luoOS 1.0" build/uefi-aarch64.log
+          grep -q "luoOS boot handoff: SUCCESS" build/uefi-aarch64.log
+          grep -q "Firmware      : UEFI 64-bit" build/uefi-aarch64.log
           grep -q "Architecture : AArch64" build/uefi-aarch64.log
           echo "AArch64 UEFI boot passed (QEMU exit: $rc)"
       - uses: actions/upload-artifact@v4
