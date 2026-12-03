@@ -1,42 +1,43 @@
+OUTPUT_FORMAT(elf64-x86-64)
 ENTRY(_start)
 
 PHDRS
 {
-    text PT_LOAD FLAGS(5);
-    rodata PT_LOAD FLAGS(4);
-    data PT_LOAD FLAGS(6);
+    limine_requests PT_LOAD FLAGS(0x06);
+    text PT_LOAD FLAGS(0x05);
+    rodata PT_LOAD FLAGS(0x04);
+    data PT_LOAD FLAGS(0x06);
 }
 
 SECTIONS
 {
     . = 0xffffffff80000000;
 
-    .text : ALIGN(4K) {
-        *(.text .text.*)
-    } :text
-
-    .rodata : ALIGN(4K) {
-        *(.rodata .rodata.*)
-    } :rodata
-
-    .limine_requests : ALIGN(8) {
+    .limine_requests : {
         KEEP(*(.limine_requests_start))
         KEEP(*(.limine_requests))
         KEEP(*(.limine_requests_end))
-    } :data
+    } :limine_requests
 
-    .data : ALIGN(4K) {
-        *(.data .data.*)
-    } :data
+    . = ALIGN(CONSTANT(MAXPAGESIZE));
+    .text : { *(.text .text.*) } :text
 
-    .bss : ALIGN(4K) {
-        *(COMMON)
+    . = ALIGN(CONSTANT(MAXPAGESIZE));
+    .rodata : { *(.rodata .rodata.*) } :rodata
+
+    . = ALIGN(CONSTANT(MAXPAGESIZE));
+    .got : { *(.got) } :data
+    .got.plt : { *(.got.plt) } :data
+    .data : { *(.data .data.*) } :data
+
+    .bss : {
         *(.bss .bss.*)
+        *(COMMON)
     } :data
 
     /DISCARD/ : {
-        *(.comment)
         *(.eh_frame*)
-        *(.note*)
+        *(.note .note.*)
+        *(.comment)
     }
 }
