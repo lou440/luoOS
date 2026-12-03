@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ARCH="${1:-x86_64}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+case "$ARCH" in
+  x86_64|aarch64) ;;
+  *) echo "ARCH must be x86_64 or aarch64" >&2; exit 2 ;;
+esac
+
+LIMINE_REF="${LIMINE_REF:-v12.x-binary}"
+LIMINE_DIR="$ROOT/build/limine"
+
+if [[ ! -d "$LIMINE_DIR/.git" ]]; then
+  mkdir -p "$ROOT/build"
+  git clone --depth=1 --branch "$LIMINE_REF" https://github.com/Limine-Bootloader/Limine.git "$LIMINE_DIR"
+fi
+
+make -C "$LIMINE_DIR"
+make ARCH="$ARCH" kernel
+
+ISO_ROOT="$ROOT/build/iso-root-$ARCH"
+ISO="$ROOT/build/luoos-$ARCH.iso"
+rm -rf "$ISO_ROOT"
+mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
+cp "build/$ARCH/kernel.elf" "$ISO_ROOT/boot/luoos.elf"
+cp boot/limine/limine.conf "$ISO_ROOT/boot/limine/limine.conf"
+cp "$LIMINE_DIR/limine-uefi-cd.bin" "$ISO_ROOT/boot/limine/"
+
+if [[ "$ARCH" == "x86_64" ]]; then
+  cp "$LIMINE_DIR/limine-bios.sys" "$LIMINE_DIR/limine-bios-cd.bin" "$ISO_ROOT/boot/limine/"
+  cp "$LIMINE_DIR/BOOTX64.EFI" "$ISO_ROOT/EFI/BOOT/BOOTX64.EFI"
+  xorriso -as mkisofs -R -r -J \
+    -b boot/limine/limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
+    --efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part --efi-boot-image --protective-msdos-label \
+    "$ISO_ROOT" -o "$ISO"
+  "$LIMINE_DIR/limine" bios-install "$ISO"
+else
+  cp "$LIMINE_DIR/BOOTAA64.EFI" "$ISO_ROOT/EFI/BOOT/BOOTAA64.EFI"
+  xorriso -as mkisofs -R -r -J \
+    --efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part --efi-boot-image --protective-msdos-label \
+    "$ISO_ROOT" -o "$ISO"
+fi
+
+echo "ISO created: $ISO"
