@@ -1,43 +1,48 @@
+OUTPUT_FORMAT(elf64-littleaarch64)
 ENTRY(_start)
 
 PHDRS
 {
-    text PT_LOAD FLAGS(5);
-    rodata PT_LOAD FLAGS(4);
-    data PT_LOAD FLAGS(6);
+    limine_requests PT_LOAD FLAGS(0x06);
+    text PT_LOAD FLAGS(0x05);
+    rodata PT_LOAD FLAGS(0x04);
+    data PT_LOAD FLAGS(0x06);
 }
 
 SECTIONS
 {
-    . = 0x40080000;
+    /* Limine loads all executable segments in the higher half. */
+    . = 0xffffffff80000000;
 
-    .text : ALIGN(4K) {
+    .limine_requests : {
+        KEEP(*(.limine_requests_start))
+        KEEP(*(.limine_requests))
+        KEEP(*(.limine_requests_end))
+    } :limine_requests
+
+    . = ALIGN(CONSTANT(MAXPAGESIZE));
+    .text : {
         *(.text.boot)
         *(.text .text.*)
     } :text
 
-    .rodata : ALIGN(4K) {
-        *(.rodata .rodata.*)
-    } :rodata
+    . = ALIGN(CONSTANT(MAXPAGESIZE));
+    .rodata : { *(.rodata .rodata.*) } :rodata
 
-    .limine_requests : ALIGN(8) {
-        KEEP(*(.limine_requests_start))
-        KEEP(*(.limine_requests))
-        KEEP(*(.limine_requests_end))
-    } :data
+    . = ALIGN(CONSTANT(MAXPAGESIZE));
+    .got : { *(.got) } :data
+    .got.plt : { *(.got.plt) } :data
+    .data : { *(.data .data.*) } :data
 
-    .data : ALIGN(4K) {
-        *(.data .data.*)
-    } :data
-
-    .bss : ALIGN(4K) {
-        *(COMMON)
+    .bss : {
         *(.bss .bss.*)
+        *(COMMON)
     } :data
 
     /DISCARD/ : {
-        *(.comment)
         *(.eh_frame*)
-        *(.note*)
+        *(.note .note.*)
+        *(.comment)
+        *(.ARM.attributes)
     }
 }
