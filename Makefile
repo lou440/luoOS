@@ -47,7 +47,7 @@ $(BUILD)/kernel.elf: $(OBJECTS) $(LINKER)
 	$(LD) -nostdlib -static -z max-page-size=0x1000 -z noexecstack -T $(LINKER) -o $@ $(OBJECTS)
 
 iso:
-	./scripts/build-iso.sh $(ARCH)
+	bash ./scripts/build-iso.sh $(ARCH)
 
 clean:
 	rm -rf build
