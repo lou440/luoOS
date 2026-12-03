@@ -4,11 +4,12 @@
 
 ```sh
 sudo apt update
-sudo apt install clang lld make git xorriso qemu-system-x86 qemu-system-arm ovmf qemu-efi-aarch64
+sudo apt install build-essential clang lld make git xorriso qemu-system-x86 qemu-system-arm ovmf qemu-efi-aarch64 autoconf automake autopoint libtool nasm mtools patch
 ```
 
-The build fetches the official Limine binary branch `v12.x-binary` into `build/limine`.
-Set `LIMINE_REF` to a reviewed Limine binary tag/branch if you want to pin a different release.
+The ISO script builds the official Limine source release tag `v12.11.3` from
+`Limine-Bootloader/Limine`, enabling BIOS, x86_64 UEFI, AArch64 UEFI, and the
+UEFI CD image. The release tag is immutable.
 
 ## Build kernels
 
@@ -25,6 +26,12 @@ The kernel embeds the official Limine protocol header from
 `Limine-Bootloader/limine-protocol/include/limine.h`. The vendored header is
 0BSD-licensed; its upstream Git blob at import was
 `7fc9df9f358cf98f5f5a97e7c6daa5a9054df015`.
+
+The bring-up kernel currently requests Limine base revision 0 to retain the
+AArch64 identity mapping needed by the initial QEMU PL011 UART diagnostic
+driver. Base revision 0 is deprecated by the current specification; move to
+base revision 4+ when the kernel has a proper MMIO mapping and device-tree
+driver. The requests still use the official request structures and markers.
 
 ## Build ISO images
 
