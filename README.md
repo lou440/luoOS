@@ -16,10 +16,10 @@ SeaBIOS is an x86 PC firmware. ARM64 uses UEFI rather than SeaBIOS.
 
 - [x] Freestanding C kernel and architecture entry stubs
 - [x] Official Limine protocol header vendored from Limine-Bootloader/limine-protocol
-- [x] Limine base revision 3 and request delimiters
+- [x] Limine base revision tag and request delimiters
 - [x] Firmware type, memory map, framebuffer, and bootloader-info requests
-- [x] Architecture-specific ELF linker scripts
-- [x] ISO build script for x86_64 hybrid BIOS/UEFI and AArch64 UEFI
+- [x] Higher-half ELF layout and explicit segment permissions based on the official Limine C template
+- [x] ISO build script using the official Limine v12.11.3 source release
 - [x] GitHub Actions QEMU boot-test workflow for all three firmware paths
 - [ ] Confirm successful build and boot in CI before declaring the images bootable
 
