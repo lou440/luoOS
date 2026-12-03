@@ -1,7 +1,7 @@
 ARCH ?= x86_64
 BUILD := build/$(ARCH)
-CC ?= clang
-LD ?= ld.lld
+CC := clang
+LD := ld.lld
 COMMON := -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -Iinclude
 
 ifeq ($(ARCH),x86_64)
