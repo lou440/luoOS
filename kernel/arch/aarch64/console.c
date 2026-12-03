@@ -15,7 +15,9 @@ extern uint64_t limine_hhdm_offset(void);
 #define UART_CR   UART_REG(0x30)
 #define UART_ICR  UART_REG(0x44)
 
-void console_init(void) {\n    /* Limine enters AArch64 with MMU enabled; access MMIO through HHDM. */\n    pl011_base = (uintptr_t)(PL011_PHYS + limine_hhdm_offset());
+void console_init(void) {
+    /* Limine enters AArch64 with MMU enabled; access MMIO through HHDM. */
+    pl011_base = (uintptr_t)(PL011_PHYS + limine_hhdm_offset());
     /* 24 MHz PL011 clock, 115200 baud, 8 data bits, FIFO enabled. */
     UART_CR = 0;
     UART_ICR = 0x7ff;
