@@ -23,6 +23,15 @@ fi
 if [[ ! -x "$LIMINE_DIR/limine" || ! -f "$LIMINE_DIR/limine-uefi-cd.bin" ]]; then
   cd "$LIMINE_DIR"
   ./bootstrap
+  # Ubuntu ships LLVM's cross-binutils under versioned names (for example
+  # llvm-objcopy-21); resolve them explicitly for Limine's cross build.
+  find_llvm_tool() {
+    command -v "$1" 2>/dev/null || find /usr/bin -maxdepth 1 -name "$2" -print | sort -V | tail -n1
+  }
+  export OBJCOPY_FOR_TARGET="$(find_llvm_tool llvm-objcopy 'llvm-objcopy-*')"
+  export OBJDUMP_FOR_TARGET="$(find_llvm_tool llvm-objdump 'llvm-objdump-*')"
+  export READELF_FOR_TARGET="$(find_llvm_tool llvm-readelf 'llvm-readelf-*')"
+  test -n "$OBJCOPY_FOR_TARGET" && test -n "$OBJDUMP_FOR_TARGET" && test -n "$READELF_FOR_TARGET"
   ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-aarch64 --enable-uefi-cd
   make -j2
   cd "$ROOT"
