@@ -1,4 +1,5 @@
 #include <limine.h>
+#include "luoos/console.h"
 
 /*
  * Limine Boot Protocol requests.
