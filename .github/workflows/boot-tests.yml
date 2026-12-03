@@ -1,0 +1,81 @@
+name: luoOS boot tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and emulator tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make git xorriso qemu-system-x86 ovmf
+      - name: Build x86_64 ISO
+        run: make ARCH=x86_64 iso
+      - name: Test SeaBIOS boot
+        shell: bash
+        run: |
+          set +e
+          timeout 25s qemu-system-x86_64 -machine q35 -m 512M -cdrom build/luoos-x86_64.iso -boot d -display none -serial stdio -monitor none -no-reboot > build/seabios.log 2>&1
+          rc=$?
+          set -e
+          grep -q "luoOS 1.0" build/seabios.log
+          grep -q "Firmware      : SeaBIOS / legacy BIOS" build/seabios.log
+          echo "SeaBIOS boot passed (QEMU exit: $rc)"
+      - name: Test x86_64 UEFI boot
+        shell: bash
+        run: |
+          set -e
+          OVMF_CODE="$(find /usr/share -type f \( -name OVMF_CODE.fd -o -name OVMF_CODE_4M.fd \) | head -n1)"
+          OVMF_VARS="$(find /usr/share -type f \( -name OVMF_VARS.fd -o -name OVMF_VARS_4M.fd \) | head -n1)"
+          test -n "$OVMF_CODE" && test -n "$OVMF_VARS"
+          cp "$OVMF_VARS" build/OVMF_VARS.fd
+          set +e
+          timeout 25s qemu-system-x86_64 -machine q35 -m 512M -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=raw,file=build/OVMF_VARS.fd -cdrom build/luoos-x86_64.iso -display none -serial stdio -monitor none -no-reboot > build/uefi-x86_64.log 2>&1
+          rc=$?
+          set -e
+          grep -q "luoOS 1.0" build/uefi-x86_64.log
+          grep -q "Firmware      : UEFI 64-bit" build/uefi-x86_64.log
+          echo "x86_64 UEFI boot passed (QEMU exit: $rc)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: luoos-x86_64-boot-logs
+          path: build/*.log
+
+  aarch64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and emulator tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make git xorriso qemu-system-arm qemu-efi-aarch64
+      - name: Build AArch64 UEFI ISO
+        run: make ARCH=aarch64 iso
+      - name: Test AArch64 UEFI boot
+        shell: bash
+        run: |
+          set -e
+          AAVMF_CODE="$(find /usr/share -type f \( -name AAVMF_CODE.fd -o -name QEMU_EFI.fd \) | head -n1)"
+          test -n "$AAVMF_CODE"
+          set +e
+          timeout 30s qemu-system-aarch64 -machine virt -cpu cortex-a72 -m 1G -bios "$AAVMF_CODE" -cdrom build/luoos-aarch64.iso -display none -serial stdio -monitor none -no-reboot > build/uefi-aarch64.log 2>&1
+          rc=$?
+          set -e
+          grep -q "luoOS 1.0" build/uefi-aarch64.log
+          grep -q "Architecture : AArch64" build/uefi-aarch64.log
+          echo "AArch64 UEFI boot passed (QEMU exit: $rc)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: luoos-aarch64-boot-logs
+          path: build/*.log
